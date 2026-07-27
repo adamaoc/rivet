@@ -1,0 +1,19 @@
+{
+  "name": "rivet",
+  "version": "0.1.0",
+  "description": "A tiny, explicit TypeScript full-stack starter for personal projects",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/app.ts",
+    "start": "tsx src/app.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": ["rivet", "typescript", "minimal"],
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "tsx": "^4.23.1",
+    "typescript": "^7.0.2"
+  }
+}

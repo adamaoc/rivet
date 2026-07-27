@@ -1,0 +1,12 @@
+<article>
+  <h1>{{post.title}}</h1>
+  <p class="meta"><time>{{post.date}}</time></p>
+  <ul class="tags">
+    {{#post.tags}}
+    <li>{{.}}</li>
+    {{/post.tags}}
+  </ul>
+  <div class="body">
+    {{{post.body}}}
+  </div>
+</article>

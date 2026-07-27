@@ -1,0 +1,17 @@
+<section class="hero">
+  <h1>{{heading}}</h1>
+  <p class="lede">{{tagline}}</p>
+</section>
+
+<section class="posts">
+{{#posts}}
+  <article class="post-card">
+    <h2><a href="/posts/{{slug}}">{{title}}</a></h2>
+    <time>{{date}}</time>
+  </article>
+{{/posts}}
+</section>
+
+{{^posts}}
+<p class="meta">No posts yet. Add files under <code>content/posts/</code>.</p>
+{{/posts}}
