@@ -1,14 +1,36 @@
 import { createServer, IncomingMessage, ServerResponse } from "node:http";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { URL } from "node:url";
 import type { Router } from "./router.ts";
 import type { Request, Method, Response } from "./types.ts";
 import { tryStatic } from "./static.ts";
+import { json } from "./response.ts";
 
 export type ServeOptions = {
   port?: number;
   /** Directory for static assets (default: "public"). Set false to disable. */
   publicDir?: string | false;
+  /**
+   * Path to an HTML shell (relative to cwd), e.g. `client/dist/index.html`.
+   * On GET/HEAD, after static miss + router 404, serve this file with status 200
+   * so client-side routers can handle the path. Skips `/api` and asset-like paths
+   * (last segment contains a `.`).
+   */
+  spaFallback?: string | false;
+  /**
+   * Path prefixes that never receive spaFallback (default: `["/api"]`).
+   * Match is exact or `prefix + "/" + …`.
+   */
+  spaFallbackExclude?: string[];
 };
+
+class BodyParseError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BodyParseError";
+  }
+}
 
 async function parseBody(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
@@ -21,7 +43,7 @@ async function parseBody(req: IncomingMessage): Promise<unknown> {
     try {
       return JSON.parse(raw);
     } catch {
-      return raw;
+      throw new BodyParseError("Invalid JSON body");
     }
   }
   // form posts (contact forms, etc.)
@@ -36,15 +58,55 @@ function write(nodeRes: ServerResponse, res: Response) {
   nodeRes.end(res.body);
 }
 
+function isExcludedPath(pathname: string, prefixes: string[]): boolean {
+  return prefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
+/** Paths that look like static assets should not fall back to the SPA shell. */
+function looksLikeAsset(pathname: string): boolean {
+  const last = pathname.split("/").pop() || "";
+  return last.includes(".");
+}
+
+async function trySpaFallback(
+  pathname: string,
+  spaFallback: string,
+  exclude: string[]
+): Promise<Response | null> {
+  if (isExcludedPath(pathname, exclude) || looksLikeAsset(pathname)) {
+    return null;
+  }
+  try {
+    const body = await readFile(join(process.cwd(), spaFallback));
+    return {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Length": String(body.byteLength),
+      },
+      body,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Start the HTTP server.
- * `serve(router)` or `serve(router, 3000)` or `serve(router, { port, publicDir })`.
+ * `serve(router)` or `serve(router, 3000)` or `serve(router, { port, publicDir, spaFallback })`.
  * Port defaults to process.env.PORT or 3000.
  */
 export function serve(router: Router, options: number | ServeOptions = {}) {
   const opts: ServeOptions = typeof options === "number" ? { port: options } : options;
   const port = opts.port ?? (Number(process.env.PORT) || 3000);
   const publicDir = opts.publicDir === false ? null : (opts.publicDir ?? "public");
+  const spaFallback =
+    opts.spaFallback === false || opts.spaFallback === undefined
+      ? null
+      : opts.spaFallback;
+  const spaExclude = opts.spaFallbackExclude ?? ["/api"];
 
   const server = createServer(async (nodeReq: IncomingMessage, nodeRes: ServerResponse) => {
     const url = new URL(nodeReq.url || "/", `http://${nodeReq.headers.host}`);
@@ -63,6 +125,21 @@ export function serve(router: Router, options: number | ServeOptions = {}) {
       }
     }
 
+    let body: unknown;
+    if (method === "GET" || method === "DELETE" || method === "HEAD") {
+      body = undefined;
+    } else {
+      try {
+        body = await parseBody(nodeReq);
+      } catch (err) {
+        if (err instanceof BodyParseError) {
+          write(nodeRes, json({ error: err.message }, 400));
+          return;
+        }
+        throw err;
+      }
+    }
+
     const req: Request = {
       method,
       url: url.href,
@@ -70,17 +147,42 @@ export function serve(router: Router, options: number | ServeOptions = {}) {
       params: {},
       query: Object.fromEntries(url.searchParams),
       headers: new Headers(nodeReq.headers as Record<string, string>),
-      body: method === "GET" || method === "DELETE" || method === "HEAD" ? undefined : await parseBody(nodeReq),
+      body,
     };
 
     try {
-      const res = await router.handle(req);
+      let res = await router.handle(req);
+
+      // SPA shell for client routes after a 404 (web-app shape)
+      if (
+        res.status === 404 &&
+        spaFallback &&
+        (method === "GET" || method === "HEAD")
+      ) {
+        const shell = await trySpaFallback(url.pathname, spaFallback, spaExclude);
+        if (shell) {
+          res =
+            method === "HEAD" ? { ...shell, body: null } : shell;
+        }
+      }
+
       write(nodeRes, res);
     } catch (err) {
       console.error(err);
       nodeRes.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
       nodeRes.end("Internal Server Error");
     }
+  });
+
+  server.on("error", (err: NodeJS.ErrnoException) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(
+        `Port ${port} is already in use. Set PORT or stop the other process.`
+      );
+    } else {
+      console.error(err);
+    }
+    process.exit(1);
   });
 
   server.listen(port, () => {

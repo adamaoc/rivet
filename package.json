@@ -1,7 +1,7 @@
 {
   "name": "rivet",
-  "version": "0.1.0",
-  "description": "A tiny, explicit TypeScript full-stack starter for personal projects",
+  "version": "0.2.0",
+  "description": "A tiny, explicit TypeScript full-stack core for personal projects",
   "private": true,
   "type": "module",
   "scripts": {

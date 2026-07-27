@@ -1,3 +1,4 @@
+export { RIVET_CORE_VERSION } from "./version.ts";
 export { Router } from "./router.ts";
 export { serve } from "./server.ts";
 export type { ServeOptions } from "./server.ts";
@@ -8,4 +9,6 @@ export { getContent, getCollection } from "./content.ts";
 export type { ContentItem } from "./content.ts";
 export { markdown } from "./markdown.ts";
 export { tryStatic } from "./static.ts";
+export { exportStatic, urlPathToFile } from "./export.ts";
+export type { ExportPage, ExportStaticOptions } from "./export.ts";
 export type { Request, Response, Handler, Method } from "./types.ts";
