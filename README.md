@@ -183,6 +183,18 @@ Markdown body with **bold** and lists.
 | GET | `/api/posts/:slug` | JSON item |
 | * | unmatched | Layout-aware 404 |
 
+## Project shapes (site / SPA / Electron)
+
+Rivet is one core; the UI shell depends on what you’re building:
+
+| Shape | When | UI |
+|-------|------|-----|
+| **Site** (this repo) | Content, pages, simple tools | Templates + `public/` |
+| **API + SPA** | Interactive web apps | Vite + Solid/React in `client/`; Rivet serves `/api` + static |
+| **Electron** | Desktop | Same as SPA in the renderer; Rivet on loopback or later in-process |
+
+Do **not** put React/Solid/Electron inside `src/core/`. Conventions, trees, and choose-one guidance: **[docs/project-shapes.md](docs/project-shapes.md)**.
+
 ## What this is not
 
 Not Next.js, Remix, SvelteKit, or Laravel. The value is the small owned core. No middleware theater, no ORM by default, no “framework features” added in the abstract.

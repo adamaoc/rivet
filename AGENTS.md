@@ -90,9 +90,19 @@ Frontmatter coerces booleans, numbers, quoted strings, and simple `[a, b]` lists
 - Agent-centric design as the center of the architecture (optional hooks are fine later; do not re-center the core)
 - Dependency creep for features that can be ten lines of owned code
 
+### Project shapes (site / SPA / Electron)
+
+Same core, different shells. See **[docs/project-shapes.md](docs/project-shapes.md)**.
+
+- **Site** — templates + content + `public/` (this repo).
+- **API + SPA** — Rivet for `/api` + static; React/Solid live in `client/`, not core.
+- **Electron** — renderer is a client app; Rivet is loopback API or shared handlers.
+
+Do **not** bake React, Solid, Vite, or Electron into `src/core/`. Do **not** add a view-mode switch. If SPA fallback or `client/dist` serving becomes repeated pain, add a small explicit helper then.
+
 ### Reasonable future work (only when needed)
 
-Partials/components, richer form helpers, basic session/auth, thin DB helper — each as a small explicit addition, not a subsystem empire.
+Partials/components, richer form helpers, basic session/auth, thin DB helper, optional SPA static fallback — each as a small explicit addition, not a subsystem empire.
 
 ## Coding conventions
 
