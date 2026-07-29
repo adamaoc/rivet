@@ -42,7 +42,7 @@ Handlers decide. Core stays dumb and visible.
 | `src/core/version.ts` | `RIVET_CORE_VERSION` |
 | `src/core/types.ts` | `Request`, `Response`, `Handler`, `Method` |
 | `src/core/response.ts` | `html`, `json`, `text`, `redirect` |
-| `src/core/router.ts` | Method + path matching, `:params`, `notFound()`, **including `patch`** |
+| `src/core/router.ts` | Method + path matching, `:params`, `notFound()`, including `patch` |
 | `src/core/server.ts` | Node HTTP adapter, body parse, static, spaFallback, `serve()` |
 | `src/core/static.ts` | `tryStatic()` — safe file serve |
 | `src/core/export.ts` | `exportStatic()` — site-static HTML export |

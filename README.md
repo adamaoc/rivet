@@ -98,7 +98,7 @@ Handlers live in `app.ts` (split later only if a project grows). Views are plain
 | `types.ts` | `Request`, `Response`, `Handler`, `Method` |
 | `response.ts` | `html()`, `json()`, `text()`, `redirect()` |
 | `router.ts` | `get` / `post` / `put` / `patch` / `delete`, `:params`, `notFound()` |
-| `server.ts` | `serve(router, { port, publicDir, spaFallback })` |
+| `server.ts` | `serve(router, { port, publicDir, spaFallback })` — Node `http`, zero runtime deps |
 | `static.ts` | `tryStatic()` — files under a public dir |
 | `export.ts` | `exportStatic()` — write HTML pages (+ public) for static hosts |
 | `template.ts` | `render()`, `view()` — mustache-style templates |
@@ -123,8 +123,8 @@ const router = new Router();
 
 router.get("/", async () => html(await page("home/index", { title: "Home" })));
 router.get("/api/posts", async () => json(await getCollection("posts")));
-router.patch("/api/items/:id", (req) => json({ id: req.params.id }));
 router.get("/users/:id", (req) => json({ id: req.params.id }));
+router.patch("/api/items/:id", (req) => json({ id: req.params.id, ...(req.body as object) }));
 
 router.notFound(async () =>
   html(await page("errors/404", { title: "Not found", heading: "Not found", message: "…" }), 404)
@@ -227,6 +227,8 @@ Markdown body with **bold** and lists.
 | GET | `/api/posts` | JSON collection |
 | GET | `/api/posts/:slug` | JSON item |
 | * | unmatched | Layout-aware 404 |
+
+This sample is a **site**: HTML pages + the same posts as JSON. Mutation APIs, CORS, and SPA clients belong in their own projects (see [project shapes](docs/project-shapes.md)).
 
 ## Extending Rivet
 
