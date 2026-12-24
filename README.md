@@ -145,6 +145,8 @@ serve(router, {
 ```
 
 - Invalid `Content-Type: application/json` bodies → **400** `{ "error": "Invalid JSON body" }` (before your handler).
+- Malformed URL or `Host` header → **400** `{ "error": "Bad request" }`. A bad escape in the path (`/%E0%A4%A`) → **404**. Any other error → **500**; the server keeps running.
+- `HEAD` runs the matching `GET` route and sends the same status and headers with no body.
 - Port already in use → clear message and process exit (no unhandled `EADDRINUSE` crash).
 
 ### Static files

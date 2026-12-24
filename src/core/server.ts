@@ -55,7 +55,8 @@ async function parseBody(req: IncomingMessage): Promise<unknown> {
 
 function write(nodeRes: ServerResponse, res: Response) {
   nodeRes.writeHead(res.status, res.headers);
-  nodeRes.end(res.body);
+  // HEAD gets the same status and headers as GET, never a body.
+  nodeRes.end(nodeRes.req.method === "HEAD" ? null : res.body);
 }
 
 function isExcludedPath(pathname: string, prefixes: string[]): boolean {
@@ -108,19 +109,21 @@ export function serve(router: Router, options: number | ServeOptions = {}) {
       : opts.spaFallback;
   const spaExclude = opts.spaFallbackExclude ?? ["/api"];
 
-  const server = createServer(async (nodeReq: IncomingMessage, nodeRes: ServerResponse) => {
-    const url = new URL(nodeReq.url || "/", `http://${nodeReq.headers.host}`);
+  const handle = async (nodeReq: IncomingMessage, nodeRes: ServerResponse) => {
+    let url: URL;
+    try {
+      url = new URL(nodeReq.url || "/", `http://${nodeReq.headers.host}`);
+    } catch {
+      write(nodeRes, json({ error: "Bad request" }, 400));
+      return;
+    }
     const method = (nodeReq.method || "GET").toUpperCase() as Method;
 
     // Static assets first (GET/HEAD only)
     if (publicDir && (method === "GET" || method === "HEAD")) {
       const file = await tryStatic(url.pathname, publicDir);
       if (file) {
-        if (method === "HEAD") {
-          write(nodeRes, { ...file, body: null });
-        } else {
-          write(nodeRes, file);
-        }
+        write(nodeRes, file);
         return;
       }
     }
@@ -160,10 +163,7 @@ export function serve(router: Router, options: number | ServeOptions = {}) {
         (method === "GET" || method === "HEAD")
       ) {
         const shell = await trySpaFallback(url.pathname, spaFallback, spaExclude);
-        if (shell) {
-          res =
-            method === "HEAD" ? { ...shell, body: null } : shell;
-        }
+        if (shell) res = shell;
       }
 
       write(nodeRes, res);
@@ -172,6 +172,20 @@ export function serve(router: Router, options: number | ServeOptions = {}) {
       nodeRes.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
       nodeRes.end("Internal Server Error");
     }
+  };
+
+  // Anything `handle` misses must not become an unhandled rejection: Node
+  // exits on those, so one bad request would take the site down.
+  const server = createServer((nodeReq, nodeRes) => {
+    handle(nodeReq, nodeRes).catch((err) => {
+      console.error(err);
+      if (nodeRes.headersSent) {
+        nodeRes.destroy();
+        return;
+      }
+      nodeRes.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+      nodeRes.end("Internal Server Error");
+    });
   });
 
   server.on("error", (err: NodeJS.ErrnoException) => {
