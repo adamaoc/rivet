@@ -30,7 +30,13 @@ export async function tryStatic(
   pathname: string,
   publicDir = "public"
 ): Promise<Response | null> {
-  let rel = decodeURIComponent(pathname.split("?")[0]);
+  let rel: string;
+  try {
+    rel = decodeURIComponent(pathname.split("?")[0]);
+  } catch {
+    // Malformed escape such as /%E0%A4%A. Not a file; let the router 404 it.
+    return null;
+  }
   if (rel.startsWith("/public/")) rel = rel.slice("/public".length);
   if (rel.includes("\0")) return null;
 

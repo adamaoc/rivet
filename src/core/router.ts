@@ -54,8 +54,11 @@ export class Router {
   }
 
   async handle(req: Request): Promise<Response> {
+    // HEAD runs the GET route; the server leaves the body out.
+    const method = req.method === "HEAD" ? "GET" : req.method;
+
     for (const route of this.routes) {
-      if (route.method !== req.method) continue;
+      if (route.method !== method) continue;
 
       const match = req.pathname.match(route.pattern);
       if (!match) continue;

@@ -79,7 +79,7 @@ Templates support `{{key}}`, `{{{raw}}}`, `{{#section}}`, `{{^inverted}}`, `{{.}
 
 Frontmatter coerces booleans, numbers, quoted strings, and simple `[a, b]` lists. Not full YAML.
 
-Invalid JSON bodies (`Content-Type: application/json`) yield **400** before the handler. `EADDRINUSE` logs a clear message and exits.
+Invalid JSON bodies (`Content-Type: application/json`) yield **400** before the handler. So does a malformed URL. Errors while handling a request yield **500** and never end the process. `HEAD` matches `GET` routes and sends no body. `EADDRINUSE` logs a clear message and exits.
 
 ## How to extend Rivet
 
